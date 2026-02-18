@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900;
+    @apply min-h-screen text-white;
+    @apply font-sans antialiased;
+  }
+}
+
+@layer components {
+  .glass {
+    @apply bg-white/10 backdrop-blur-lg border border-white/20;
+    @apply shadow-xl;
+  }
+
+  .btn-primary {
+    @apply bg-gradient-to-r from-blue-500 to-purple-600;
+    @apply text-white font-semibold py-2 px-6 rounded-lg;
+    @apply hover:from-blue-600 hover:to-purple-700;
+    @apply transition-all duration-300;
+    @apply shadow-lg hover:shadow-xl;
+    @apply transform hover:scale-105;
+  }
+
+  .btn-secondary {
+    @apply glass text-white font-semibold py-2 px-6 rounded-lg;
+    @apply hover:bg-white/20;
+    @apply transition-all duration-300;
+  }
+
+  .card {
+    @apply glass rounded-xl p-6;
+    @apply transition-all duration-300;
+    @apply hover:shadow-2xl hover:scale-[1.02];
+  }
+
+  .input-field {
+    @apply glass rounded-lg px-4 py-3 w-full;
+    @apply text-white placeholder-white/50;
+    @apply focus:outline-none focus:ring-2 focus:ring-blue-500/50;
+    @apply transition-all duration-200;
+  }
+
+  .gradient-text {
+    @apply bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400;
+    @apply bg-clip-text text-transparent;
+  }
+}
+
+@layer utilities {
+  .animate-gradient {
+    background-size: 200% 200%;
+    animation: gradient 8s ease infinite;
+  }
+
+  @keyframes gradient {
+    0%, 100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+}

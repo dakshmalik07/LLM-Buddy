@@ -1,0 +1,100 @@
+// Request/Response Types
+
+export interface TemperatureRequest {
+    prompt: string;
+    temperature: number;
+    compareTemperatures?: number[];
+}
+
+export interface TemperatureResponse {
+    prompt: string;
+    outputs: {
+        temperature: number;
+        response: string;
+        tokenCount: number;
+    }[];
+}
+
+export interface HallucinationRequest {
+    query: string;
+    useContext?: boolean;
+    context?: string;
+}
+
+export interface HallucinationResponse {
+    query: string;
+    response: string;
+    usedContext: boolean;
+    context?: string;
+    tokenCount: number;
+}
+
+export interface ContextChatRequest {
+    message: string;
+    sessionId: string;
+}
+
+export interface ContextChatResponse {
+    response: string;
+    conversationHistory: Message[];
+    contextSize: number;
+    maxContextSize: number;
+    contextUtilization: number;
+    tokenCount: number;
+}
+
+export interface Message {
+    role: 'user' | 'assistant';
+    content: string;
+    timestamp: string;
+}
+
+export interface PromptSensitivityRequest {
+    basePrompt: string;
+    variations: string[];
+}
+
+export interface PromptSensitivityResponse {
+    basePrompt: string;
+    results: {
+        prompt: string;
+        response: string;
+        tokenCount: number;
+    }[];
+}
+
+export interface TokenRequest {
+    text: string;
+}
+
+export interface TokenResponse {
+    text: string;
+    estimatedTokens: number;
+    characterCount: number;
+    wordCount: number;
+    costEstimate: {
+        inputCost: number;
+        outputCostPer1k: number;
+        currency: string;
+    };
+}
+
+// Service Types
+
+export interface OllamaOptions {
+    model: string;
+    temperature?: number;
+    stream?: boolean;
+}
+
+export interface ChatMessage {
+    role: 'system' | 'user' | 'assistant';
+    content: string;
+}
+
+export interface ConversationSession {
+    sessionId: string;
+    messages: Message[];
+    createdAt: Date;
+    lastActivity: Date;
+}
