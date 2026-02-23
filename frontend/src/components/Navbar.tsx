@@ -16,6 +16,11 @@ const Navbar: React.FC = () => {
         { path: '/learning-guide', label: 'Guide' },
     ];
 
+    const agentNavItems = [
+        { path: '/agent', label: '🤖 Agent Lab' },
+        { path: '/agent-guide', label: 'Agent Guide' },
+    ];
+
     return (
         <nav className="glass sticky top-0 z-50 border-b border-white/10">
             <div className="container mx-auto px-4">
@@ -33,8 +38,21 @@ const Navbar: React.FC = () => {
                                 key={item.path}
                                 to={item.path}
                                 className={`px-4 py-2 rounded-lg transition-all duration-200 ${isActive(item.path)
-                                        ? 'bg-white/20 text-white font-semibold'
-                                        : 'text-white/70 hover:text-white hover:bg-white/10'
+                                    ? 'bg-white/20 text-white font-semibold'
+                                    : 'text-white/70 hover:text-white hover:bg-white/10'
+                                    }`}
+                            >
+                                {item.label}
+                            </Link>
+                        ))}
+                        <div className="w-px h-5 bg-white/20 mx-1" />
+                        {agentNavItems.map((item) => (
+                            <Link
+                                key={item.path}
+                                to={item.path}
+                                className={`px-3 py-1.5 rounded-lg text-sm transition-all duration-200 ${isActive(item.path)
+                                    ? 'bg-indigo-500/40 text-indigo-200 font-semibold'
+                                    : 'text-indigo-300/80 hover:text-indigo-200 hover:bg-indigo-500/20'
                                     }`}
                             >
                                 {item.label}

@@ -98,3 +98,39 @@ export interface ConversationSession {
     createdAt: Date;
     lastActivity: Date;
 }
+
+// ── Agent Types ──────────────────────────────────────────────
+
+export interface AgentMessage {
+    role: 'user' | 'assistant';
+    content: string;
+    timestamp: string;
+}
+
+export interface AgentSession {
+    sessionId: string;
+    messages: AgentMessage[];
+    createdAt: Date;
+    lastActivity: Date;
+}
+
+export type AgentTraceStep =
+    | { type: 'thinking'; content: string }
+    | { type: 'toolCall'; toolName: string; args: Record<string, any> }
+    | { type: 'toolResult'; toolName: string; result: any; error?: string }
+    | { type: 'answer'; content: string };
+
+export interface AgentChatRequest {
+    message: string;
+    sessionId: string;
+}
+
+export interface AgentChatResponse {
+    steps: AgentTraceStep[];
+    finalAnswer: string;
+    conversationHistory: AgentMessage[];
+    contextSize: number;
+    maxContextSize: number;
+    contextUtilization: number;
+    totalTokens: number;
+}

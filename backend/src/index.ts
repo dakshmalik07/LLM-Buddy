@@ -2,6 +2,7 @@ import express, { Application } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import llmRoutes from './routes/llmRoutes';
+import agentRoutes from './routes/agentRoutes';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 
 dotenv.config();
@@ -17,6 +18,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use('/api', llmRoutes);
+app.use('/api/agent', agentRoutes);
 
 app.get('/', (_req, res) => {
     res.json({
@@ -29,6 +31,8 @@ app.get('/', (_req, res) => {
             contextChat: 'POST /api/context-chat',
             promptSensitivity: 'POST /api/prompt-sensitivity',
             tokens: 'POST /api/tokens',
+            agentChat: 'POST /api/agent/chat',
+            agentTools: 'GET /api/agent/tools',
         },
     });
 });

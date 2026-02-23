@@ -8,6 +8,8 @@ import ContextWindow from './pages/ContextWindow';
 import PromptSensitivity from './pages/PromptSensitivity';
 import TokenVisualization from './pages/TokenVisualization';
 import LearningGuide from './pages/LearningGuide';
+import AgentPlayground from './pages/AgentPlayground';
+import AgentGuide from './pages/AgentGuide';
 
 const App: React.FC = () => {
     return (
@@ -22,6 +24,8 @@ const App: React.FC = () => {
                     <Route path="/prompt-sensitivity" element={<PromptSensitivity />} />
                     <Route path="/tokens" element={<TokenVisualization />} />
                     <Route path="/learning-guide" element={<LearningGuide />} />
+                    <Route path="/agent" element={<AgentPlayground />} />
+                    <Route path="/agent-guide" element={<AgentGuide />} />
                 </Routes>
             </div>
         </BrowserRouter>

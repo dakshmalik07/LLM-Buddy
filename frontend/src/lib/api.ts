@@ -64,4 +64,21 @@ export const checkHealth = async () => {
     return response.data;
 };
 
+// ── Agent APIs ────────────────────────────────────────────────
+
+export const agentChat = async (message: string, sessionId: string) => {
+    const response = await api.post('/agent/chat', { message, sessionId });
+    return response.data;
+};
+
+export const getAgentTools = async () => {
+    const response = await api.get('/agent/tools');
+    return response.data;
+};
+
+export const clearAgentSession = async (sessionId: string) => {
+    const response = await api.delete(`/agent/session/${sessionId}`);
+    return response.data;
+};
+
 export default api;
