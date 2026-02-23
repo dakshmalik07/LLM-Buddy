@@ -1,5 +1,15 @@
 import { Ollama } from 'ollama';
-import { ChatMessage, OllamaOptions } from '../types';
+import { ChatMessage, OllamaOptions, ToolDefinition } from '../types';
+
+export interface OllamaChatResponse {
+    content: string;
+    tool_calls?: {
+        function: {
+            name: string;
+            arguments: Record<string, any>;
+        };
+    }[];
+}
 
 export class OllamaService {
     private ollama: Ollama;
@@ -7,34 +17,52 @@ export class OllamaService {
 
     constructor() {
         const host = process.env.OLLAMA_HOST || 'http://localhost:11434';
-        this.defaultModel = process.env.MODEL_NAME || 'llama2';
+        this.defaultModel = process.env.MODEL_NAME || 'mistral';
         this.ollama = new Ollama({ host });
         console.log(`[INFO] Ollama initialized: ${host}, model: ${this.defaultModel}`);
     }
 
-    async chat(messages: ChatMessage[], options: Partial<OllamaOptions> = {}): Promise<string> {
+    // Core chat — now returns the full message so callers can inspect tool_calls
+    async chat(
+        messages: ChatMessage[],
+        options: Partial<OllamaOptions> = {},
+        tools?: ToolDefinition[],
+    ): Promise<OllamaChatResponse> {
         const model = options.model || this.defaultModel;
         const temperature = options.temperature ?? 0.7;
 
         try {
-            const response = await this.ollama.chat({
+            const requestPayload = {
                 model,
-                messages,
+                messages: messages as any[],
                 options: { temperature },
-                stream: false,
-            });
-            return response.message.content;
+                stream: false as const,
+                ...(tools && tools.length > 0 ? { tools: tools as any[] } : {}),
+            };
+
+            const response = await this.ollama.chat(requestPayload);
+
+            return {
+                content: response.message.content ?? '',
+                tool_calls: response.message.tool_calls as OllamaChatResponse['tool_calls'],
+            };
         } catch (error) {
             console.error('[ERROR] Ollama chat failed:', error);
             throw new Error('Failed to generate response from Ollama');
         }
     }
 
+    // Convenience wrapper for callers that only need text (legacy compatibility)
+    async chatText(messages: ChatMessage[], options: Partial<OllamaOptions> = {}): Promise<string> {
+        const res = await this.chat(messages, options);
+        return res.content;
+    }
+
     async generateWithTemperatures(prompt: string, temperatures: number[]) {
         const results = await Promise.all(
             temperatures.map(async (temp) => {
-                const response = await this.chat([{ role: 'user', content: prompt }], { temperature: temp });
-                return { temperature: temp, response };
+                const res = await this.chat([{ role: 'user', content: prompt }], { temperature: temp });
+                return { temperature: temp, response: res.content };
             })
         );
         return results;
@@ -51,14 +79,14 @@ export class OllamaService {
         }
 
         messages.push({ role: 'user', content: query });
-        return this.chat(messages, { temperature: 0.3 });
+        return this.chatText(messages, { temperature: 0.3 });
     }
 
     async testPromptVariations(prompts: string[], temperature: number = 0.7) {
         const results = await Promise.all(
             prompts.map(async (prompt) => {
-                const response = await this.chat([{ role: 'user', content: prompt }], { temperature });
-                return { prompt, response };
+                const res = await this.chat([{ role: 'user', content: prompt }], { temperature });
+                return { prompt, response: res.content };
             })
         );
         return results;

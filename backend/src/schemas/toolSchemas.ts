@@ -1,5 +1,6 @@
-// Tool JSON schemas - sent to LLM in system prompt so it knows what tools exist
+import { ToolDefinition } from '../types';
 
+// Tool JSON schemas — used for the /tools endpoint (user-facing documentation)
 export interface ToolSchema {
     name: string;
     description: string;
@@ -66,28 +67,22 @@ export const footballSchema: ToolSchema = {
 
 export const TOOL_SCHEMAS: ToolSchema[] = [calculatorSchema, weatherSchema, footballSchema];
 
-// Builds the tool definitions section of the system prompt
-export const buildToolPrompt = (): string => {
-    const schemasJson = JSON.stringify(TOOL_SCHEMAS, null, 2);
-    return `You are a helpful AI assistant with access to tools for real-time data.
+// ── Native Function Calling definitions ──────────────────────────────────────
+// Passed directly to the Ollama `tools` parameter — the model knows how to call
+// them without any special prompt engineering.
+export const TOOL_DEFINITIONS: ToolDefinition[] = TOOL_SCHEMAS.map((s) => ({
+    type: 'function',
+    function: {
+        name: s.name,
+        description: s.description,
+        parameters: s.parameters,
+    },
+}));
 
-AVAILABLE TOOLS:
-${schemasJson}
+// Simple system prompt — no TOOL_CALL string tricks needed with native calling.
+export const buildToolPrompt = (): string =>
+    `You are an AI assistant. You MUST use the provided tools to answer the user's questions about weather, football, and math. 
+Do not guess or use your own knowledge for these topics. Always call a tool.
+Do not output raw JSON or code blocks manually; use your native function calling capability.
+When replying after a tool result, write a natural-language answer based on the tool data.`;
 
-HOW TO USE TOOLS — follow these rules strictly:
-
-PHASE 1 — When you need real-time data:
-Output ONLY this, on a single line, nothing else before or after it:
-TOOL_CALL: {"tool": "<tool_name>", "args": {<arguments>}}
-
-PHASE 2 — After you receive a message starting with "Tool":
-You are in ANSWER phase. Rules:
-- NEVER output another TOOL_CALL line.
-- Write a clear, friendly, natural language answer using the tool result.
-- If the tool returned an error, explain it simply in plain English.
-- No JSON, no code blocks, no TOOL_CALL — just a helpful response.
-
-GENERAL:
-- If you can answer from general knowledge (e.g. simple math), do so directly without a tool.
-- Never fabricate real-time data such as weather or sports stats.`;
-};

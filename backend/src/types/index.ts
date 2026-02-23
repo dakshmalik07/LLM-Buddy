@@ -87,9 +87,30 @@ export interface OllamaOptions {
     stream?: boolean;
 }
 
+// Native tool calling types — mirrors the Ollama SDK's format
+export interface ToolFunction {
+    name: string;
+    description: string;
+    parameters: Record<string, any>;
+}
+
+export interface ToolDefinition {
+    type: 'function';
+    function: ToolFunction;
+}
+
+export interface ToolCall {
+    function: {
+        name: string;
+        arguments: Record<string, any>;
+    };
+}
+
 export interface ChatMessage {
-    role: 'system' | 'user' | 'assistant';
+    role: 'system' | 'user' | 'assistant' | 'tool';
     content: string;
+    tool_calls?: ToolCall[];    // present on assistant messages that want a tool
+    tool_call_id?: string;     // present on tool-result messages
 }
 
 export interface ConversationSession {

@@ -1,12 +1,11 @@
 import ollamaService from '../services/ollamaService';
 import { routeTool } from './toolRouter';
-import { buildToolPrompt } from '../schemas/toolSchemas';
-import { AgentMessage, AgentSession, AgentTraceStep } from '../types';
+import { buildToolPrompt, TOOL_DEFINITIONS } from '../schemas/toolSchemas';
+import { AgentMessage, AgentSession, AgentTraceStep, ChatMessage } from '../types';
 
 // In-memory session store (ready for Redis later)
 const sessions = new Map<string, AgentSession>();
 
-const TOOL_CALL_REGEX = /TOOL_CALL:\s*(\{[\s\S]*?\})/;
 const MAX_ITERATIONS = 5; // prevent infinite loops
 const MAX_CONTEXT_TOKENS = 3000;
 
@@ -52,24 +51,7 @@ function getContextUtilization(session: AgentSession): number {
     return Math.min(100, Math.round((tokens / MAX_CONTEXT_TOKENS) * 100));
 }
 
-// --------------- Parse LLM response ---------------
-
-function parseToolCall(text: string): { toolName: string; args: Record<string, any> } | null {
-    const match = text.match(TOOL_CALL_REGEX);
-    if (!match) return null;
-
-    try {
-        const parsed = JSON.parse(match[1]);
-        if (parsed.tool && parsed.args) {
-            return { toolName: parsed.tool, args: parsed.args };
-        }
-    } catch {
-        // not a valid tool call
-    }
-    return null;
-}
-
-// --------------- Main Agent Loop ---------------
+// --------------- Main Agent Loop (Native Function Calling) ---------------
 
 export interface AgentRunResult {
     steps: AgentTraceStep[];
@@ -92,17 +74,18 @@ export async function runAgent(sessionId: string, userMessage: string): Promise<
     let finalAnswer = '';
     let totalTokens = 0;
 
-    // Build initial messages for Ollama
+    // Build the conversation for Ollama
     const systemPrompt = buildToolPrompt();
     const contextMessages = getContextMessages(session);
 
-    const ollamaMessages = [
-        { role: 'system' as const, content: systemPrompt },
-        ...contextMessages.slice(0, -1).map(m => ({  // history (excluding latest user msg)
+    // ollamaMessages is the full conversation including tool result turns
+    const ollamaMessages: ChatMessage[] = [
+        { role: 'system', content: systemPrompt },
+        ...contextMessages.slice(0, -1).map(m => ({
             role: m.role as 'user' | 'assistant',
             content: m.content,
         })),
-        { role: 'user' as const, content: userMessage },
+        { role: 'user', content: userMessage },
     ];
 
     let iteration = 0;
@@ -110,61 +93,64 @@ export async function runAgent(sessionId: string, userMessage: string): Promise<
     while (iteration < MAX_ITERATIONS) {
         iteration++;
 
-        // Step 1: Call LLM
-        const llmRaw = await ollamaService.chat(ollamaMessages, { temperature: 0.3 });
-        totalTokens += estimateTokens(llmRaw);
+        // Step 1: Call the LLM, passing the tools for native function calling
+        const llmResponse = await ollamaService.chat(ollamaMessages, { temperature: 0.3 }, TOOL_DEFINITIONS);
+        totalTokens += estimateTokens(llmResponse.content);
 
-        steps.push({ type: 'thinking', content: llmRaw });
+        // Step 2: Record the LLM's "thinking" (content — may be empty when tool_calls are present)
+        if (llmResponse.content) {
+            steps.push({ type: 'thinking', content: llmResponse.content });
+        }
 
-        // Step 2: Check if it wants to call a tool
-        const toolCall = parseToolCall(llmRaw);
-
-        if (!toolCall) {
-            // No tool call — this is the final answer.
-            // Safety guard: if the LLM still outputs a raw TOOL_CALL string here,
-            // it means it got confused. Replace it with a fallback rather than
-            // showing the user a raw JSON tool call as an answer.
-            const raw = llmRaw.trim();
-            if (raw.startsWith('TOOL_CALL:')) {
-                finalAnswer = 'I was unable to process the tool result. Please try again.';
-            } else {
-                finalAnswer = raw;
-            }
+        // Step 3: Check if the model wants to call a tool (native format)
+        const toolCalls = llmResponse.tool_calls;
+        if (!toolCalls || toolCalls.length === 0) {
+            // No tool call — this is the final answer
+            finalAnswer = llmResponse.content.trim() || 'I was unable to generate a response. Please try again.';
             steps.push({ type: 'answer', content: finalAnswer });
             break;
         }
 
-        // Step 3: Record the tool call
+        // Step 4: Process the first tool call (agents typically call one at a time)
+        const toolCall = toolCalls[0];
+        const toolName = toolCall.function.name;
+        const toolArgs = toolCall.function.arguments;
+
         steps.push({
             type: 'toolCall',
-            toolName: toolCall.toolName,
-            args: toolCall.args,
+            toolName,
+            args: toolArgs,
         });
 
-        // Step 4: Execute the tool
-        const toolResult = await routeTool(toolCall.toolName, toolCall.args);
-        totalTokens += estimateTokens(JSON.stringify(toolResult.result));
+        // Step 5: Execute the tool
+        const toolResult = await routeTool(toolName, toolArgs);
+        totalTokens += estimateTokens(JSON.stringify(toolResult.result ?? toolResult.error));
 
         steps.push({
             type: 'toolResult',
-            toolName: toolCall.toolName,
+            toolName,
             result: toolResult.error ? { error: toolResult.error } : toolResult.result,
             error: toolResult.error,
         });
 
-        // Step 5: Feed tool result back into conversation.
-        // The prefix "TOOL RESULT — Now answer in plain English:" is a strong
-        // nudge for small local LLMs to switch into answer mode and NOT output
-        // another TOOL_CALL line.
-        const toolResultBody = toolResult.error
-            ? `Error from tool: ${toolResult.error}`
+        // Step 6: Append the assistant's tool_call turn and the tool result turn
+        // so the model can use the result to formulate its final answer.
+        const toolResultContent = toolResult.error
+            ? `Error: ${toolResult.error}`
             : JSON.stringify(toolResult.result, null, 2);
 
-        const toolResultMsg = `TOOL RESULT — Now answer in plain English (no TOOL_CALL):
-${toolResultBody}`;
+        ollamaMessages.push({
+            role: 'assistant',
+            content: llmResponse.content ?? '',
+            tool_calls: toolCalls,
+        });
 
-        ollamaMessages.push({ role: 'assistant', content: llmRaw });
-        ollamaMessages.push({ role: 'user', content: toolResultMsg });
+        // Native tool calling requires the tool_call_id to match the tool request
+        ollamaMessages.push({
+            role: 'tool',
+            content: toolResultContent,
+            tool_call_id: (toolCall as any).id,
+        });
     }
 
     if (!finalAnswer) {
