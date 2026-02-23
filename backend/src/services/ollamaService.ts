@@ -17,7 +17,7 @@ export class OllamaService {
 
     constructor() {
         const host = process.env.OLLAMA_HOST || 'http://localhost:11434';
-        this.defaultModel = process.env.MODEL_NAME || 'mistral';
+        this.defaultModel = process.env.MODEL_NAME || 'qwen2.5';
         this.ollama = new Ollama({ host });
         console.log(`[INFO] Ollama initialized: ${host}, model: ${this.defaultModel}`);
     }
