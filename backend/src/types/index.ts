@@ -85,6 +85,7 @@ export interface OllamaOptions {
     model: string;
     temperature?: number;
     stream?: boolean;
+    format?: 'json';
 }
 
 // Native tool calling types — mirrors the Ollama SDK's format

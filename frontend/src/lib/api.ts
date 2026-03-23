@@ -81,4 +81,46 @@ export const clearAgentSession = async (sessionId: string) => {
     return response.data;
 };
 
+// ── Research Agent APIs ───────────────────────────────────────────
+
+export const researchChat = async (message: string, sessionId: string) => {
+    const response = await api.post('/research/chat', { message, sessionId });
+    return response.data;
+};
+
+export const getResearchTools = async () => {
+    const response = await api.get('/research/tools');
+    return response.data;
+};
+
+export const toggleResearchTool = async (name: string, enabled: boolean) => {
+    const response = await api.patch(`/research/tools/${name}`, { enabled });
+    return response.data;
+};
+
+export const deleteResearchTool = async (name: string) => {
+    const response = await api.delete(`/research/tools/${name}`);
+    return response.data;
+};
+
+export const ingestRagDocument = async (title: string, content: string) => {
+    const response = await api.post('/research/rag/ingest', { title, content });
+    return response.data;
+};
+
+export const getRagDocuments = async () => {
+    const response = await api.get('/research/rag/docs');
+    return response.data;
+};
+
+export const deleteRagDocument = async (id: string) => {
+    const response = await api.delete(`/research/rag/docs/${id}`);
+    return response.data;
+};
+
+export const clearResearchSession = async (sessionId: string) => {
+    const response = await api.delete(`/research/session/${sessionId}`);
+    return response.data;
+};
+
 export default api;

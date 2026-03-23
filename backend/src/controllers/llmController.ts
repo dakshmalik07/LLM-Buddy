@@ -86,17 +86,18 @@ export class LLMController {
             }));
 
             const assistantResponse = await ollamaService.chat(messages);
-            contextService.addMessage(sessionId, 'assistant', assistantResponse);
+            const content = assistantResponse.content;
+            contextService.addMessage(sessionId, 'assistant', content);
 
             const updatedContext = contextService.getContextWindow(sessionId);
 
             const response: ContextChatResponse = {
-                response: assistantResponse,
+                response: content,
                 conversationHistory: updatedContext.messages,
                 contextSize: updatedContext.contextSize,
                 maxContextSize: updatedContext.maxContextSize,
                 contextUtilization: updatedContext.contextUtilization,
-                tokenCount: TokenService.estimateTokens(assistantResponse),
+                tokenCount: TokenService.estimateTokens(content),
             };
 
             res.json({ success: true, data: response });
@@ -148,7 +149,7 @@ export class LLMController {
         }
     }
 
-    async health(req: Request, res: Response): Promise<void> {
+    async health(_req: Request, res: Response): Promise<void> {
         try {
             const ollamaHealthy = await ollamaService.healthCheck();
 

@@ -18,6 +18,7 @@ const Navbar: React.FC = () => {
 
     const agentNavItems = [
         { path: '/agent', label: '🤖 Agent Lab' },
+        { path: '/research', label: '🔬 Research Agent' },
         { path: '/agent-guide', label: 'Agent Guide' },
     ];
 

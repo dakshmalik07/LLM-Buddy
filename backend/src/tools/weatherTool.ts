@@ -1,5 +1,5 @@
-// Uses Open-Meteo — completely free, no API key required
 // Docs: https://open-meteo.com/en/docs
+import axios from 'axios';
 
 export interface WeatherResult {
     city: string;
@@ -24,10 +24,10 @@ export async function runWeather(args: { city: string }): Promise<WeatherResult>
     const { city } = args;
 
     // Step 1: Geocode city name -> lat/lon
-    const geoRes = await fetch(
+    const geoRes = await axios.get(
         `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`
     );
-    const geoData = await geoRes.json() as any;
+    const geoData = geoRes.data;
 
     if (!geoData.results || geoData.results.length === 0) {
         throw new Error(`City "${city}" not found. Please try a different city name.`);
@@ -36,12 +36,12 @@ export async function runWeather(args: { city: string }): Promise<WeatherResult>
     const { latitude, longitude, name } = geoData.results[0];
 
     // Step 2: Get current weather
-    const weatherRes = await fetch(
+    const weatherRes = await axios.get(
         `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
         `&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code` +
         `&temperature_unit=celsius`
     );
-    const weatherData = await weatherRes.json() as any;
+    const weatherData = weatherRes.data;
     const current = weatherData.current;
 
     return {

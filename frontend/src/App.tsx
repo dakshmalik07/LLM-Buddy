@@ -10,6 +10,7 @@ import TokenVisualization from './pages/TokenVisualization';
 import LearningGuide from './pages/LearningGuide';
 import AgentPlayground from './pages/AgentPlayground';
 import AgentGuide from './pages/AgentGuide';
+import ResearchAgent from './pages/ResearchAgent';
 
 const App: React.FC = () => {
     return (
@@ -26,6 +27,7 @@ const App: React.FC = () => {
                     <Route path="/learning-guide" element={<LearningGuide />} />
                     <Route path="/agent" element={<AgentPlayground />} />
                     <Route path="/agent-guide" element={<AgentGuide />} />
+                    <Route path="/research" element={<ResearchAgent />} />
                 </Routes>
             </div>
         </BrowserRouter>

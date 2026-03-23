@@ -1,0 +1,10 @@
+langchain
+langchain-community
+langchain-core
+pypdf
+pymupdf
+sentence-transformers 
+faiss-cpu #vector-stores
+chromadb  #vector-stores
+numpy<2
+requests #vector-stores

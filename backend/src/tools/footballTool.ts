@@ -8,31 +8,39 @@ export interface FootballResult {
     summary: string;
 }
 
+import axios from 'axios';
+
 const API_BASE = 'https://v3.football.api-sports.io';
 
 async function footballFetch(path: string): Promise<any> {
     const apiKey = process.env.FOOTBALL_API_KEY;
+
     if (!apiKey) {
-        throw new Error(
-            'FOOTBALL_API_KEY is not configured. ' +
-            'Sign up free at https://dashboard.api-football.com, ' +
-            'then add FOOTBALL_API_KEY=your_key to your backend .env file.'
-        );
+        throw new Error('FOOTBALL_API_KEY is not configured. Sign up for a free API key at https://dashboard.api-football.com and set it in your environment.');
     }
 
-    const res = await fetch(`${API_BASE}${path}`, {
-        headers: { 'x-apisports-key': apiKey },
-    });
-    const data = await res.json() as any;
+    try {
+        const res = await axios.get(`${API_BASE}${path}`, {
+            headers: { 'x-apisports-key': apiKey },
+        });
+        const data = res.data;
 
-    if (data.errors && Object.keys(data.errors).length > 0) {
-        throw new Error(`Football API error: ${JSON.stringify(data.errors)}`);
+        if (data.errors && Object.keys(data.errors).length > 0) {
+            throw new Error(`Football API error: ${JSON.stringify(data.errors)}`);
+        }
+        return data;
+    } catch (err: any) {
+        if (axios.isAxiosError(err)) {
+            const status = err.response?.status;
+            const body = err.response?.data;
+            throw new Error(`Football API request failed${status ? ` (status ${status})` : ''}: ${JSON.stringify(body)}`);
+        }
+        throw err;
     }
-    return data;
 }
 
 export async function runFootball(args: {
-    query_type: 'top_scorers' | 'player_search';
+    query_type: 'top_scorers' | 'player_search' | 'league_winner';
     league_id?: number;
     player_name?: string;
     season?: number;
@@ -85,6 +93,37 @@ export async function runFootball(args: {
             query_type: 'player_search',
             data: players,
             summary: `Player stats for "${args.player_name}" (${season} season)`,
+        };
+    }
+
+    if (args.query_type === 'league_winner') {
+        const leagueId = args.league_id ?? 39;
+        const data = await footballFetch(`/standings?league=${leagueId}&season=${season}`);
+
+        const league = data.response?.[0]?.league;
+        const standings = league?.standings?.[0];
+        if (!Array.isArray(standings) || standings.length === 0) {
+            throw new Error(`No standings available for league=${leagueId}, season=${season}`);
+        }
+
+        const champion = standings.find((row: any) => row?.rank === 1) ?? standings[0];
+        const teamName = champion?.team?.name ?? 'Unknown';
+
+        return {
+            query_type: 'league_winner',
+            data: {
+                league: league?.name,
+                country: league?.country,
+                season: league?.season ?? season,
+                team: {
+                    id: champion?.team?.id,
+                    name: teamName,
+                },
+                rank: champion?.rank,
+                points: champion?.points,
+                record: champion?.all,
+            },
+            summary: `${teamName} won ${league?.name ?? `league ${leagueId}`} (${league?.season ?? season} season)`,
         };
     }
 

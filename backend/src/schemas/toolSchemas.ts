@@ -22,6 +22,8 @@ export const calculatorSchema: ToolSchema = {
     },
 };
 
+
+
 export const weatherSchema: ToolSchema = {
     name: 'weather',
     description: 'Gets current weather for any city in the world. Use this when the user asks about weather, temperature, or climate conditions.',

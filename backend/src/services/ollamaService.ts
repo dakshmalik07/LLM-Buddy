@@ -32,19 +32,22 @@ export class OllamaService {
         const temperature = options.temperature ?? 0.7;
 
         try {
-            const requestPayload = {
+            const requestPayload: Record<string, unknown> = {
                 model,
                 messages: messages as any[],
                 options: { temperature },
                 stream: false as const,
                 ...(tools && tools.length > 0 ? { tools: tools as any[] } : {}),
             };
+            if (options.format === 'json') {
+                requestPayload.format = 'json';
+            }
 
-            const response = await this.ollama.chat(requestPayload);
+            const raw = await this.ollama.chat(requestPayload as any) as unknown as { message: { content?: string; tool_calls?: OllamaChatResponse['tool_calls'] } };
 
             return {
-                content: response.message.content ?? '',
-                tool_calls: response.message.tool_calls as OllamaChatResponse['tool_calls'],
+                content: raw.message.content ?? '',
+                tool_calls: raw.message.tool_calls as OllamaChatResponse['tool_calls'],
             };
         } catch (error) {
             console.error('[ERROR] Ollama chat failed:', error);
